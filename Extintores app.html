@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verificação de Extintores</title>
+
+  <!-- jsPDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #f4f6f8;
+    }
+
+    header {
+      background: #b91c1c;
+      color: #fff;
+      padding: 15px;
+      text-align: center;
+      font-size: 18px;
+    }
+
+    main {
+      padding: 20px;
+      max-width: 900px;
+      margin: auto;
+    }
+
+    .card {
+      background: #fff;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    label {
+      display: block;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+    }
+
+    button {
+      background: #b91c1c;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      margin-top: 15px;
+    }
+
+    button:hover {
+      background: #991b1b;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      font-size: 14px;
+    }
+
+    th {
+      background: #f0f0f0;
+    }
+
+    .acoes button {
+      width: auto;
+      margin-right: 5px;
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+
+    @media (max-width: 768px) {
+      table, thead, tbody, th, td, tr {
+        display: block;
+      }
+
+      thead {
+        display: none;
+      }
+
+      tr {
+        border: 1px solid #ddd;
+        margin-bottom: 10px;
+        padding: 10px;
+        border-radius: 6px;
+      }
+
+      td {
+        border: none;
+        padding: 5px 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>App de Verificação de Extintores</header>
+
+<main>
+
+  <div class="card">
+    <h2>Adicionar / Editar Extintor</h2>
+
+    <label>Localização</label>
+    <input type="text" id="local" />
+
+    <label>Tipo de Extintor</label>
+    <select id="tipo">
+      <option value="Pó Químico">Pó Químico</option>
+      <option value="CO2">CO2</option>
+      <option value="Água">Água</option>
+      <option value="Espuma">Espuma</option>
+    </select>
+
+    <label>Validade</label>
+    <input type="date" id="validade" />
+
+    <label>Estado</label>
+    <select id="estado">
+      <option value="Conforme">Conforme</option>
+      <option value="Não Conforme">Não Conforme</option>
+    </select>
+
+    <label>Observações</label>
+    <input type="text" id="obs" />
+
+    <button onclick="guardarExtintor()">Guardar</button>
+  </div>
+
+  <div class="card">
+    <h2>Lista de Extintores</h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Local</th>
+          <th>Tipo</th>
+          <th>Validade</th>
+          <th>Estado</th>
+          <th>Obs</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="tabela"></tbody>
+    </table>
+
+    <button onclick="gerarPDF()">Gerar Relatório PDF</button>
+  </div>
+
+</main>
+
+<script>
+  let editIndex = null;
+
+  function guardarExtintor() {
+    const local = document.getElementById('local').value;
+    const tipo = document.getElementById('tipo').value;
+    const validade = document.getElementById('validade').value;
+    const estado = document.getElementById('estado').value;
+    const obs = document.getElementById('obs').value;
+
+    if (!local || !validade) {
+      alert('Preencha os campos obrigatórios');
+      return;
+    }
+
+    const lista = JSON.parse(localStorage.getItem('extintores')) || [];
+
+    if (editIndex !== null) {
+      lista[editIndex] = { local, tipo, validade, estado, obs };
+      editIndex = null;
+    } else {
+      lista.push({ local, tipo, validade, estado, obs });
+    }
+
+    localStorage.setItem('extintores', JSON.stringify(lista));
+    limpar();
+    carregar();
+  }
+
+  function carregar() {
+    const tabela = document.getElementById('tabela');
+    tabela.innerHTML = '';
+
+    const lista = JSON.parse(localStorage.getItem('extintores')) || [];
+
+    lista.forEach((e, i) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${e.local}</td>
+        <td>${e.tipo}</td>
+        <td>${e.validade}</td>
+        <td>${e.estado}</td>
+        <td>${e.obs}</td>
+        <td class="acoes">
+          <button onclick="editar(${i})">Editar</button>
+          <button onclick="apagar(${i})">Apagar</button>
+        </td>
+      `;
+      tabela.appendChild(tr);
+    });
+  }
+
+  function editar(i) {
+    const lista = JSON.parse(localStorage.getItem('extintores')) || [];
+    const e = lista[i];
+
+    document.getElementById('local').value = e.local;
+    document.getElementById('tipo').value = e.tipo;
+    document.getElementById('validade').value = e.validade;
+    document.getElementById('estado').value = e.estado;
+    document.getElementById('obs').value = e.obs;
+
+    editIndex = i;
+  }
+
+  function apagar(i) {
+    const lista = JSON.parse(localStorage.getItem('extintores')) || [];
+    if (confirm('Apagar este extintor?')) {
+      lista.splice(i, 1);
+      localStorage.setItem('extintores', JSON.stringify(lista));
+      carregar();
+    }
+  }
+
+  function limpar() {
+    document.getElementById('local').value = '';
+    document.getElementById('validade').value = '';
+    document.getElementById('obs').value = '';
+  }
+
+  function gerarPDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+    const lista = JSON.parse(localStorage.getItem('extintores')) || [];
+
+    doc.setFontSize(14);
+    doc.text('Relatório de Verificação de Extintores', 10, 10);
+
+    let y = 20;
+    doc.setFontSize(10);
+
+    lista.forEach((e, i) => {
+      doc.text(`Local: ${e.local}`, 10, y);
+      doc.text(`Tipo: ${e.tipo}`, 10, y + 5);
+      doc.text(`Validade: ${e.validade}`, 10, y + 10);
+      doc.text(`Estado: ${e.estado}`, 10, y + 15);
+      doc.text(`Obs: ${e.obs}`, 10, y + 20);
+      y += 30;
+
+      if (y > 270) {
+        doc.addPage();
+        y = 20;
+      }
+    });
+
+    doc.save('relatorio-extintores.pdf');
+  }
+
+  carregar();
+</script>
+
+</body>
+</html>
